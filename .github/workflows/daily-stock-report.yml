@@ -6,6 +6,9 @@ on:
     - cron: '20 23 * * 0-4'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   stock-report:
     runs-on: ubuntu-latest
@@ -21,19 +24,21 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install requests google-search-results 2>&1 || pip install requests duckduckgo-search 2>&1
+        run: pip install requests
 
       - name: Run stock scanner
         env:
           QQ_EMAIL: ${{ secrets.QQ_EMAIL }}
           QQ_AUTH_CODE: ${{ secrets.QQ_AUTH_CODE }}
-          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: python stock_scanner.py
 
-      - name: Commit report
+      - name: Push report to repo
         run: |
           git config user.name "stock-bot"
           git config user.email "bot@stock-trader.local"
           git add reports/ history.md 2>/dev/null || true
-          git diff --cached --quiet || git commit -m "Daily report $(date +%Y-%m-%d)"
-          git push
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Daily report $(date +%Y-%m-%d)"
+            
